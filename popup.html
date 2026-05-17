@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exness Trade Scraper</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap');
+
+    :root {
+      --bg: #0a0d10;
+      --surface: #111520;
+      --border: #1e2535;
+      --accent: #00d4aa;
+      --accent2: #f5a623;
+      --red: #ff4d6d;
+      --green: #00d4aa;
+      --text: #e8eaf0;
+      --muted: #5a6480;
+      --mono: 'IBM Plex Mono', monospace;
+      --sans: 'IBM Plex Sans', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      width: 380px;
+      min-height: 480px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 13px;
+    }
+
+    /* Header */
+    .header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo {
+      width: 28px; height: 28px;
+      background: linear-gradient(135deg, var(--accent), #0099ff);
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+    }
+
+    .header-text h1 {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      color: var(--text);
+    }
+    .header-text p {
+      font-size: 10px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    /* Status bar */
+    .status-bar {
+      padding: 8px 16px;
+      background: #0d1018;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 10px;
+    }
+
+    .status-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+      flex-shrink: 0;
+    }
+    .status-dot.connected { background: var(--green); box-shadow: 0 0 6px var(--green); }
+    .status-dot.error { background: var(--red); }
+
+    #statusText { color: var(--muted); flex: 1; }
+
+    /* Main content */
+    .content { padding: 14px 16px; }
+
+    /* Action buttons */
+    .btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s;
+      text-align: left;
+    }
+
+    .btn:hover { border-color: var(--accent); background: #0d1a16; }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    .btn.primary {
+      background: linear-gradient(135deg, #006b55, #004d3d);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .btn.primary:hover { background: linear-gradient(135deg, #007d63, #005a47); }
+
+    .btn.secondary { border-color: var(--accent2); color: var(--accent2); }
+    .btn.secondary:hover { background: #1a1206; }
+
+    .btn.danger { border-color: var(--red); color: var(--red); }
+    .btn.danger:hover { background: #180610; }
+
+    .btn-icon { font-size: 16px; }
+    .btn-desc {
+      display: flex; flex-direction: column;
+    }
+    .btn-sub {
+      font-size: 10px;
+      font-weight: 400;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    /* Stats row */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-family: var(--mono);
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .stat-label {
+      font-size: 9px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 2px;
+    }
+
+    /* Log */
+    .log-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .log-title {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+    }
+    .log-clear {
+      font-size: 9px;
+      color: var(--muted);
+      cursor: pointer;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-family: var(--mono);
+      padding: 0;
+    }
+    .log-clear:hover { color: var(--text); }
+
+    .log {
+      background: #060810;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-family: var(--mono);
+      font-size: 10px;
+      height: 110px;
+      overflow-y: auto;
+      line-height: 1.6;
+    }
+
+    .log::-webkit-scrollbar { width: 4px; }
+    .log::-webkit-scrollbar-track { background: transparent; }
+    .log::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .log-line { color: var(--muted); }
+    .log-line.info { color: #7eb8d4; }
+    .log-line.success { color: var(--green); }
+    .log-line.warn { color: var(--accent2); }
+    .log-line.error { color: var(--red); }
+
+    /* Progress */
+    .progress-wrap {
+      margin-bottom: 10px;
+      display: none;
+    }
+    .progress-wrap.visible { display: block; }
+    .progress-bar-bg {
+      height: 3px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #0099ff);
+      border-radius: 2px;
+      transition: width 0.3s;
+      width: 0%;
+    }
+    .progress-label {
+      font-family: var(--mono);
+      font-size: 9px;
+      color: var(--muted);
+      margin-top: 4px;
+      text-align: right;
+    }
+
+    /* Export row */
+    .export-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .export-row .btn { flex: 1; padding: 8px 10px; font-size: 11px; }
+
+    /* Spinner */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner {
+      width: 12px; height: 12px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+    .spinner.visible { display: inline-block; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">📊</div>
+  <div class="header-text">
+    <h1>Exness Trade Scraper</h1>
+    <p>Social Trading · History Extractor</p>
+  </div>
+</div>
+
+<div class="status-bar">
+  <div class="status-dot" id="statusDot"></div>
+  <span id="statusText">Checking page…</span>
+  <div class="spinner" id="spinner"></div>
+</div>
+
+<div class="content">
+
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-val" id="statTrades">0</div>
+      <div class="stat-label">Trades</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" id="statClicks">0</div>
+      <div class="stat-label">Clicks</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" id="statProfit">–</div>
+      <div class="stat-label">Total P&L</div>
+    </div>
+  </div>
+
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="progressFill"></div>
+    </div>
+    <div class="progress-label" id="progressLabel">Loading…</div>
+  </div>
+
+  <div class="btn-group">
+    <button class="btn primary" id="btnScrapeAll">
+      <span class="btn-icon">⚡</span>
+      <span class="btn-desc">
+        Scrape All Trades
+        <span class="btn-sub">Auto-click Show More + extract everything</span>
+      </span>
+    </button>
+
+    <button class="btn secondary" id="btnShowMore">
+      <span class="btn-icon">⬇</span>
+      <span class="btn-desc">
+        Click "Show More"
+        <span class="btn-sub">Load next batch of trades</span>
+      </span>
+    </button>
+
+    <button class="btn" id="btnScrapeVisible">
+      <span class="btn-icon">👁</span>
+      <span class="btn-desc">
+        Scrape Visible Only
+        <span class="btn-sub">Extract currently loaded rows</span>
+      </span>
+    </button>
+  </div>
+
+  <div class="log-header">
+    <span class="log-title">Activity Log</span>
+    <button class="log-clear" id="btnClearLog">clear</button>
+  </div>
+
+  <div class="log" id="log">
+    <div class="log-line">Ready. Navigate to Exness closed trades.</div>
+  </div>
+
+  <div class="export-row" id="exportRow" style="display:none">
+    <button class="btn" id="btnExportCSV">
+      <span class="btn-icon">📄</span> Export CSV
+    </button>
+    <button class="btn" id="btnExportJSON">
+      <span class="btn-icon">🗂</span> Export JSON
+    </button>
+  </div>
+
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>
